@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>নাহিদ এআই | Nahid AI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --user-msg: #2563eb;
+      --ai-msg: #334155;
+      --border: #334155;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--card);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #60a5fa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .icon-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    /* Quick Subject Prompts */
+    .quick-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      overflow-x: auto;
+      background: rgba(30, 41, 59, 0.5);
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .quick-bar::-webkit-scrollbar { display: none; }
+
+    .chip {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .chip:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Chat Area */
+    #chat-box {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      background: var(--user-msg);
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      background: var(--ai-msg);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg .sender {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Input Area */
+    .input-area {
+      background: var(--card);
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      resize: none;
+      max-height: 120px;
+      outline: none;
+    }
+
+    #send-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      height: 42px;
+    }
+
+    #send-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Settings Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-content {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-content h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-save { background: var(--success); color: white; }
+    .btn-close { background: var(--border); color: var(--text); }
+    .note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>🎓</span>
+      <h1>নাহিদ এআই</h1>
+    </div>
+    <div class="controls">
+      <select id="provider-select">
+        <option value="gemini">Gemini</option>
+        <option value="openai">ChatGPT (GPT-4o)</option>
+        <option value="groq">Groq (Llama 3)</option>
+        <option value="claude">Claude (3.5)</option>
+      </select>
+      <button class="icon-btn" onclick="openSettings()" title="API সেটিংস">⚙️</button>
+      <button class="icon-btn" onclick="clearChat()" title="চ্যাট ক্লিয়ার">🗑️</button>
+    </div>
+  </header>
+
+  <div class="quick-bar">
+    <div class="chip" onclick="usePrompt('গণিতের এই অংকটি সহজ ধাপে বুঝিয়ে দাও: ')">📐 গণিত সমাধান</div>
+    <div class="chip" onclick="usePrompt('ICT-এর এই টপিকটি সহজ বাংলায় ব্যাখ্যা করো: ')">💻 ICT সাহায্য</div>
+    <div class="chip" onclick="usePrompt('নিচের টপিকটির উপর ৫টি গুরুত্বপূর্ণ সংক্ষিপ্ত প্রশ্ন ও উত্তর দাও: ')">📝 সাজেশন ও প্রশ্ন</div>
+    <div class="chip" onclick="usePrompt('ইংরেজি থেকে বাংলায় সহজ অনুবাদ ও ব্যাখ্যা দাও: ')">🌍 ইংরেজি অনুবাদ</div>
+  </div>
+
+  <div id="chat-box">
+    <div class="msg ai">
+      <span class="sender">নাহিদ এআই (Nahid AI)</span>
+      হ্যালো! আমি **নাহিদ এআই**। পড়াশোনা, গণিত, ICT বা যেকোনো প্রশ্নের উত্তর দিতে আমি প্রস্তুত। শুরু করার আগে উপরের ⚙️ (সেটিংস) বাটনে ক্লিক করে তোমার পছন্দের এআই-এর (Gemini, ChatGPT, Groq, বা Claude) API Key বসিয়ে সেভ করে নাও।
+    </div>
+  </div>
+
+  <div class="input-area">
+    <textarea id="user-input" rows="1" placeholder="নাহিদ এআই-কে প্রশ্ন করো..."></textarea>
+    <button id="send-btn" onclick="sendMessage()">পাঠান</button>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal">
+    <div class="modal-content">
+      <h2>⚙️ নাহিদ এআই - API Key সেটিংস</h2>
+      <div class="form-group">
+        <label>Google Gemini API Key</label>
+        <input type="password" id="gemini-key" placeholder="AIza...">
+      </div>
+      <div class="form-group">
+        <label>OpenAI (ChatGPT / GPT-4o) API Key</label>
+        <input type="password" id="openai-key" placeholder="sk-...">
+      </div>
+      <div class="form-group">
+        <label>Groq (Llama 3.3) API Key</label>
+        <input type="password" id="groq-key" placeholder="gsk_...">
+      </div>
+      <div class="form-group">
+        <label>Anthropic (Claude) API Key</label>
+        <input type="password" id="claude-key" placeholder="sk-ant-...">
+      </div>
+      <div class="note">
+        * সব API Key শুধু তোমার নিজের ফোনের ব্রাউজারে (`localStorage`) সেভ থাকবে। GitHub Pages-এ আপলোড করলেও কোডের ভেতরে কোনো কী থাকবে না।
+        <br>* নোট: ব্রাউজার থেকে সরাসরি Claude কল করতে CORS পলিসির কারণে কিছু ক্ষেত্রে সমস্যা হতে পারে, তবে Gemini, ChatGPT ও Groq সরাসরি ভালো কাজ করে।
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-close" onclick="closeSettings()">বন্ধ করো</button>
+        <button class="btn btn-save" onclick="saveSettings()">সেভ করো</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = "তোমার নাম 'নাহিদ এআই' (Nahid AI)। তুমি একজন বন্ধুত্বপূর্ণ ও দক্ষ বাংলা স্টাডি হেলপার এআই। শিক্ষার্থীদের গণিত, ICT, বিজ্ঞান, ইংরেজি ও অন্যান্য বিষয়ের প্রশ্ন খুব সহজ, ধাপে ধাপে এবং বোধগম্য বাংলায় বুঝিয়ে দাও।";
+
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const providerSelect = document.getElementById('provider-select');
+    const settingsModal = document.getElementById('settings-modal');
+
+    window.onload = () => {
+      document.getElementById('gemini-key').value = localStorage.getItem('nahid_gemini_key') || '';
+      document.getElementById('openai-key').value = localStorage.getItem('nahid_openai_key') || '';
+      document.getElementById('groq-key').value = localStorage.getItem('nahid_groq_key') || '';
+      document.getElementById('claude-key').value = localStorage.getItem('nahid_claude_key') || '';
+    };
+
+    function openSettings() { settingsModal.classList.add('active'); }
+    function closeSettings() { settingsModal.classList.remove('active'); }
+
+    function saveSettings() {
+      localStorage.setItem('nahid_gemini_key', document.getElementById('gemini-key').value.trim());
+      localStorage.setItem('nahid_openai_key', document.getElementById('openai-key').value.trim());
+      localStorage.setItem('nahid_groq_key', document.getElementById('groq-key').value.trim());
+      localStorage.setItem('nahid_claude_key', document.getElementById('claude-key').value.trim());
+      closeSettings();
+      alert('API Key গুলো সফলভাবে সেভ হয়েছে!');
+    }
+
+    function usePrompt(text) {
+      userInput.value = text;
+      userInput.focus();
+    }
+
+    function clearChat() {
+      chatBox.innerHTML = `<div class="msg ai"><span class="sender">নাহিদ এআই (Nahid AI)</span>চ্যাট ক্লিয়ার করা হয়েছে। নতুন প্রশ্ন করো!</div>`;
+    }
+
+    function appendMessage(role, text, senderLabel) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.innerHTML = `<span class="sender">${senderLabel}</span>${escapeHtml(text)}`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      const provider = providerSelect.value;
+      const keys = {
+        gemini: localStorage.getItem('nahid_gemini_key') || '',
+        openai: localStorage.getItem('nahid_openai_key') || '',
+        groq: localStorage.getItem('nahid_groq_key') || '',
+        claude: localStorage.getItem('nahid_claude_key') || ''
+      };
+
+      const labels = {
+        gemini: 'নাহিদ এআই (Gemini)',
+        openai: 'নাহিদ এআই (ChatGPT)',
+        groq: 'নাহিদ এআই (Groq)',
+        claude: 'নাহিদ এআই (Claude)'
+      };
+
+      if (!keys[provider]) {
+        alert(`অনুগ্রহ করে সেটিংস (⚙️) থেকে তোমার ${provider.toUpperCase()} API Key বসিয়ে নাও।`);
+        openSettings();
+        return;
+      }
+
+      appendMessage('user', text, 'তুমি');
+      userInput.value = '';
+      sendBtn.disabled = true;
+
+      const loadingMsg = appendMessage('ai', 'উত্তর তৈরি হচ্ছে...', labels[provider]);
+
+      try {
+        let reply = '';
+        if (provider === 'gemini') reply = await callGemini(text, keys.gemini);
+        else if (provider === 'openai') reply = await callOpenAI(text, keys.openai);
+        else if (provider === 'groq') reply = await callGroq(text, keys.groq);
+        else if (provider === 'claude') reply = await callClaude(text, keys.claude);
+
+        loadingMsg.innerHTML = `<span class="sender">${labels[provider]}</span>${escapeHtml(reply)}`;
+      } catch (err) {
+        loadingMsg.innerHTML = `<span class="sender">ত্রুটি</span>সমস্যা হয়েছে: ${escapeHtml(err.message)}`;
+      } finally {
+        sendBtn.disabled = false;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    async function callGemini(prompt, apiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Gemini API ত্রুটি');
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'কোনো উত্তর পাওয়া যায়নি।';
+    }
+
+    async function callOpenAI(prompt, apiKey) {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: prompt }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'OpenAI API ত্রুটি');
+      return data.choices?.[0]?.message?.content || 'কোনো উত্তর পাওয়া যায়নি।';
+    }
+
+    async function callGroq(prompt, apiKey) {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: prompt }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Groq API ত্রুটি');
+      return data.choices?.[0]?.message?.content || 'কোনো উত্তর পাওয়া যায়নি।';
+    }
+
+    async function callClaude(prompt, apiKey) {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-5-sonnet-20241022',
+          max_tokens: 1024,
+          system: SYSTEM_PROMPT,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Claude API ত্রুটি');
+      return data.content?.[0]?.text || 'কোনো উত্তর পাওয়া যায়নি।';
+    }
+
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
